@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "title": "Model Selector",
+    "description": "Two-level model picker: choose an API provider, then choose a model inside it.",
+    "detail": "docs/DETAIL.md"
+  },
+  "provider": "API Provider",
+  "model": "Model",
+  "back": "Back",
+  "search": "Search providers and models…",
+  "empty": "No models available",
+  "failed": "Failed to load model catalog",
+  "retry": "Retry",
+  "models": "{count} model(s)",
+  "current": "Current",
+  "selecting": "Selecting…",
+  "select": "Select",
+  "switching": "Switching to {provider} → {model}",
+  "command": {
+    "label": "Provider",
+    "description": "Choose an API provider and load its default model"
+  }
+}

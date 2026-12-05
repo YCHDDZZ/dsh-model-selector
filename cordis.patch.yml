@@ -1,0 +1,12 @@
+# dsh bundle patch: inserts this plugin and takes over model selection.
+- insert:
+    - id: model-selector
+      name: 'dsh-model-selector'
+      config: {}
+# The shipped picker cannot coexist with this one: the composer model seat is
+# a single slot (the shipped entry would lose the shadow), and its children
+# declarations (label/options) would collide with ours. This plugin ships the
+# full stack (catalog + per-session directory + seat + /model + /provider).
+- id: ui-model-selection
+  name: '@deepseek-ai/dsh-client-ui-model-selection'
+  disabled: true

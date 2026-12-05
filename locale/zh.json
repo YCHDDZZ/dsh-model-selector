@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "title": "模型选择器",
+    "description": "两级模型选择：先选 API 厂商，再在厂商内选模型。",
+    "detail": "docs/DETAIL.md"
+  },
+  "provider": "API 厂商",
+  "model": "模型",
+  "back": "返回",
+  "search": "搜索厂商和模型…",
+  "empty": "暂无可用模型",
+  "failed": "模型目录加载失败",
+  "retry": "重试",
+  "models": "共 {count} 个模型",
+  "current": "当前",
+  "selecting": "选择中…",
+  "select": "选择",
+  "switching": "正在切换至 {provider} → {model}",
+  "command": {
+    "label": "厂商",
+    "description": "选择 API 厂商并加载其默认模型"
+  }
+}
