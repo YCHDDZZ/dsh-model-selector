@@ -7,7 +7,7 @@
 <p align="center"><strong>双栏级联的 DSH 模型选择器</strong></p>
 
 <p align="center">
-  <a href="https://github.com/YCHDDZZ/dsh-model-selector/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.1.0-2563EB?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/YCHDDZZ/dsh-model-selector/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.1.1-2563EB?style=flat-square" alt="版本" /></a>
   <a href="#快速开始"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux-0F172A?style=flat-square" alt="平台" /></a>
   <a href="#项目结构"><img src="https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-%E7%BA%AF%20JS%20%C2%B7%20%E6%97%A0%E6%9E%84%E5%BB%BA-334155?style=flat-square" alt="架构" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-A16207?style=flat-square" alt="许可" /></a>
@@ -92,6 +92,7 @@ dsh plugin --profile web add dsh-model-selector
 
 | 版本 | 内容 |
 | --- | --- |
+| 1.1.1 | 修正 `remote.models` 的取用方式：命名空间是 Cordis 对等服务，未在 `inject` 声明时 `ctx.remote.models` 会抛错，改为先 `ctx.get('remote.models')` 探测（无 inject 限制），再退回属性读取；目录探测失败时错误条带出诊断信息 |
 | 1.1.0 | 适配 DSH 0.2.3：模型目录改走 `remote.models.catalog()`，保留 `remote.session.modelCatalog()` 回退；声明 `engines.dsh`；座位/命令注册失败不再连累整个客户端插件（改为角标诊断）；新增离线冒烟测试 `test/smoke.mjs` |
 | 1.0.0 | 首个版本：双栏级联选择器、`/model` 与 `/provider` 命令、共享会话目录 |
 

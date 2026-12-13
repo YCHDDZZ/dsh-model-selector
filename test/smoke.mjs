@@ -87,24 +87,44 @@ function catalogValue() {
 }
 
 /**
- * Build a fake client context.
+ * Build a fake client context that mirrors Cordis' restricted service access:
+ * `remote.<namespace>` faces are peer services, so reading one the plugin did
+ * not declare in `inject` throws, while `ctx.get(name)` reads it anyway.
  * @param legacy - when true, only the pre-0.2.3 `remote.session.modelCatalog` face exists.
+ * @param noGet - when true, the context predates `ctx.get` (property read only).
  */
-function createContext({ legacy = false } = {}) {
+function createContext({ legacy = false, noGet = false } = {}) {
   const calls = { catalog: 0, legacyCatalog: 0, selectModel: 0, registers: [], slots: [] }
-  const remote = {
-    $on: () => {},
-    session: {
-      selectModel: async () => { calls.selectModel += 1; return { ok: true, value: {} } },
-    },
+  const sessionService = {
+    selectModel: async () => { calls.selectModel += 1; return { ok: true, value: {} } },
   }
   if (legacy) {
-    remote.session.modelCatalog = async () => { calls.legacyCatalog += 1; return { ok: true, value: catalogValue() } }
-  } else {
-    remote.models = {
-      catalog: async () => { calls.catalog += 1; return { ok: true, value: catalogValue() } },
+    sessionService.modelCatalog = async () => {
+      calls.legacyCatalog += 1
+      return { ok: true, value: catalogValue() }
     }
   }
+  const modelsService = legacy ? undefined : {
+    catalog: async () => {
+      calls.catalog += 1
+      return { ok: true, value: catalogValue() }
+    },
+  }
+  // Namespace services, keyed by service name (`remoteServiceKey(namespace)`).
+  const services = { 'remote.session': sessionService }
+  if (modelsService !== undefined) services['remote.models'] = modelsService
+  // Declared injects: the plugin declares remote + remote.session, never remote.models.
+  const declared = new Set(['session'])
+  const remote = new Proxy({ $on: () => {} }, {
+    get(target, prop) {
+      if (prop in target) return target[prop]
+      if (declared.has(prop)) return services['remote.' + String(prop)]
+      if (services['remote.' + String(prop)] !== undefined) {
+        throw new Error(`cannot get property "${String(prop)}" without inject`)
+      }
+      return undefined
+    },
+  })
 
   const commandUi = {
     register: spec => { calls.registers.push(spec); return () => {} },
@@ -144,8 +164,8 @@ function createContext({ legacy = false } = {}) {
     slots,
     commandUi,
     locale,
-    get: name => (name === 'commandUi' ? commandUi : undefined),
   }
+  if (!noGet) ctx.get = name => (name === 'commandUi' ? commandUi : services[name])
   // `ctx.plugin(ModelDirectoryResolver)` must expose the service as `modelDirectories`
   // for the later `ctx.inject(['modelDirectories'], ...)` callbacks.
   const pluginWrapped = instance => { plugin(instance); scope.modelDirectories = instance; ctx.modelDirectories = instance }
@@ -166,19 +186,21 @@ assert.equal(definition.id, 'dsh-model-selector')
 
 /* ---------- cases ---------- */
 
-function runCase({ legacy }) {
+function runCase(options) {
   const plugin = definition.factory(stubbedRequire)
-  const { ctx, calls } = createContext({ legacy })
+  const { ctx, calls } = createContext(options)
   plugin.apply(ctx)
-  return { plugin, calls }
+  return { plugin, ctx, calls }
 }
 
 // The catalog load settles in a microtask; let it run before asserting.
 const tick = () => new Promise(resolve => setImmediate(resolve))
 
 {
-  const { plugin, calls } = runCase({ legacy: false })
+  const { plugin, ctx, calls } = runCase({ legacy: false })
   await tick()
+  assert.throws(() => ctx.remote.models, /without inject/,
+    'the harness must behave like Cordis: the undeclared namespace face throws')
   assert.deepEqual([...plugin.inject], ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote.session'])
   assert.ok(calls.catalog > 0, 'the host-generation catalog must come from remote.models.catalog()')
   assert.equal(calls.legacyCatalog, 0)
@@ -196,6 +218,14 @@ const tick = () => new Promise(resolve => setImmediate(resolve))
   assert.ok(calls.legacyCatalog > 0, 'older releases fall back to remote.session.modelCatalog()')
   assert.equal(calls.catalog, 0)
   console.log('ok  legacy fallback: remote.session.modelCatalog()')
+}
+
+{
+  const { calls } = runCase({ legacy: true, noGet: true })
+  await tick()
+  assert.ok(calls.legacyCatalog > 0, 'a context without ctx.get still reaches the declared namespace face')
+  assert.equal(calls.catalog, 0)
+  console.log('ok  no ctx.get: declared namespace property read')
 }
 
 console.log('\nall smoke checks passed')

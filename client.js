@@ -200,22 +200,48 @@ function factoryBody(require) {
        * 0.2.3 moved it from `remote.session.modelCatalog` to the
        * `remote.models` namespace; the older face is kept as a fallback so one
        * build serves both. `undefined` means this release exposes neither.
+       *
+       * `remote.<namespace>` are peer Cortex services, not plain properties:
+       * reading one the plugin did not declare in `inject` throws on a
+       * restricted context, which is why this probes through `ctx.get` (no
+       * inject requirement) and only then falls back to the property read.
        */
       catalogRoute() {
-        try {
-          const remote = this.ctx.remote
-          if (remote !== undefined && remote !== null) {
-            const models = remote.models
-            if (models !== undefined && models !== null && typeof models.catalog === 'function') {
-              return () => models.catalog()
+        const ctx = this.ctx
+        const service = (name) => {
+          try {
+            if (typeof ctx.get === 'function') {
+              const value = ctx.get(name)
+              if (value !== undefined && value !== null) return value
             }
-            const session = remote.session
-            if (session !== undefined && session !== null && typeof session.modelCatalog === 'function') {
-              return () => session.modelCatalog()
-            }
-          }
-        } catch { /* an unknown remote namespace must not take the seat down */ }
+          } catch { /* fall through to the property read */ }
+          try {
+            return ctx.remote?.[name.slice('remote.'.length)]
+          } catch { return undefined }
+        }
+        const models = service('remote.models')
+        if (models !== undefined && models !== null && typeof models.catalog === 'function') {
+          return () => models.catalog()
+        }
+        const session = service('remote.session')
+        if (session !== undefined && session !== null && typeof session.modelCatalog === 'function') {
+          return () => session.modelCatalog()
+        }
         return undefined
+      }
+      /** Why {@link catalogRoute} found nothing, for the in-menu error strip. */
+      catalogDiagnostics() {
+        const describe = (name) => {
+          try {
+            const value = typeof this.ctx.get === 'function' ? this.ctx.get(name) : undefined
+            if (value === undefined || value === null) return name + '=absent'
+            const methods = Object.keys(value).filter(key => typeof value[key] === 'function')
+            return name + '=[' + methods.slice(0, 8).join(',') + ']'
+          } catch (error) {
+            return name + '=error(' + (error && error.message ? error.message : String(error)) + ')'
+          }
+        }
+        return 'ctx.get=' + typeof this.ctx.get + ', ' + describe('remote.models') + ', ' + describe('remote.session')
       }
       load() {
         const snapshot = this.store.getSnapshot()
@@ -226,7 +252,7 @@ function factoryBody(require) {
         const route = this.catalogRoute()
         // Never throw synchronously: the resolver mounts from a constructor.
         const operation = (route === undefined
-          ? Promise.reject(new Error('this DSH release exposes no model catalog route (remote.models.catalog)'))
+          ? Promise.reject(new Error('no model catalog route on this DSH release (' + this.catalogDiagnostics() + ')'))
           : Promise.resolve().then(route)
         ).then((response) => {
           if (!response.ok) throw new Error(response.error.code + ': ' + response.error.message)
