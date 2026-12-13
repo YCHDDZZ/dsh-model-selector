@@ -12,6 +12,10 @@ Replaces the harness built-in flat model selection window with a hierarchical, s
 4. The right column bottom pins session settings: reasoning effort and the plugins' extra options (agent-team toggle and friends).
 5. Select a model to submit via the shared `session.selectModel` flow; `/model` (flat, grouped) stays available over the same state.
 
+## Compatibility
+
+The host-generation model catalog is read through `remote.models.catalog()` on DSH 0.2.3 and newer, with `remote.session.modelCatalog()` kept as the fallback for 0.2.2. The composer seat, its `conversation.input.model.label` / `.options` children and the `/model`, `/provider` popupSelect entries register against the same slot and command contracts as the shipped model-selection plugin. A registration failure shows a red corner badge (`MS-*`) instead of tearing the plugin down.
+
 ## Files
 
 | File | Role |

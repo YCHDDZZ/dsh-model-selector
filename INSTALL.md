@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- DSH 0.2.2-rc.5+ (or compatible version)
+- DSH 0.2.2-rc.5 or newer within 0.2.x (verified on 0.2.3-alpha.4)
 - Node.js 22.19.0+ (for plugin development)
 
 ## Installation Methods

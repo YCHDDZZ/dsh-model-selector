@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-selector",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Two-level model picker for dsh: choose an API provider, then choose a model inside it.",
   "repository": {
@@ -27,6 +27,9 @@
     "icon.svg",
     "README.md"
   ],
+  "scripts": {
+    "test": "node test/smoke.mjs"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -41,20 +44,16 @@
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
-    },
-    "compatibility": {
-      "dsh": ">=0.2.0-rc.2 <0.3",
-      "dshReleases": {
-        "0.2.2-rc.5": "compatible"
-      },
-      "profiles": ["web", "headless", "desktop"]
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/cordis": "~4.2.0-alpha.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
   "keywords": ["dsh", "dsh-plugin", "model-selector", "llm-provider", "dsh-bundle"],
-  "engines": { "node": "^22.19.0 || >=24.0.0" }
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": "^22.19.0 || >=24.0.0"
+  }
 }

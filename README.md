@@ -7,7 +7,7 @@
 <p align="center"><strong>双栏级联的 DSH 模型选择器</strong></p>
 
 <p align="center">
-  <a href="https://github.com/YCHDDZZ/dsh-model-selector/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.0.0-2563EB?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/YCHDDZZ/dsh-model-selector/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.1.0-2563EB?style=flat-square" alt="版本" /></a>
   <a href="#快速开始"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux-0F172A?style=flat-square" alt="平台" /></a>
   <a href="#项目结构"><img src="https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-%E7%BA%AF%20JS%20%C2%B7%20%E6%97%A0%E6%9E%84%E5%BB%BA-334155?style=flat-square" alt="架构" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-A16207?style=flat-square" alt="许可" /></a>
@@ -73,9 +73,11 @@ dsh plugin --profile web add dsh-model-selector
 
 | 组成 | 版本 |
 | --- | --- |
-| DSH | 0.2.2-rc.5（声明兼容 `>=0.2.0-rc.2 <0.3`） |
+| DSH | 0.2.3-alpha.4（`engines.dsh` 声明 `>=0.2.2-rc.5 <0.3.0`） |
 | 运行环境 | Windows / Linux 桌面端与 Web 端 |
 | Node（开发） | `^22.19.0 \|\| >=24.0.0` |
+
+模型目录接口在 DSH 0.2.3 由 `remote.session.modelCatalog()` 迁到 `remote.models.catalog()`。本插件同时探测这两条通道：旧版本走前者，新版本走后者，任一通道缺失时只在选择器内报错，不会让座位整体消失。
 
 ## 安全与隐私
 
@@ -85,6 +87,13 @@ dsh plugin --profile web add dsh-model-selector
 
 - 插件只读取 Host 的模型目录并提交选择，不接触凭据与网络
 - 安装时本插件会禁用 DSH 内置的模型选择插件以接管其座位，卸载后自动恢复
+
+## 更新日志
+
+| 版本 | 内容 |
+| --- | --- |
+| 1.1.0 | 适配 DSH 0.2.3：模型目录改走 `remote.models.catalog()`，保留 `remote.session.modelCatalog()` 回退；声明 `engines.dsh`；座位/命令注册失败不再连累整个客户端插件（改为角标诊断）；新增离线冒烟测试 `test/smoke.mjs` |
+| 1.0.0 | 首个版本：双栏级联选择器、`/model` 与 `/provider` 命令、共享会话目录 |
 
 ## 许可
 

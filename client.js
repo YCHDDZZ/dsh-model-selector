@@ -195,13 +195,40 @@ function factoryBody(require) {
       reasoningFor(selection) {
         return this.reasoning.get(JSON.stringify([selection.provider, selection.model]))
       }
+      /**
+       * Resolve the Host-generation catalog route of the running release.
+       * 0.2.3 moved it from `remote.session.modelCatalog` to the
+       * `remote.models` namespace; the older face is kept as a fallback so one
+       * build serves both. `undefined` means this release exposes neither.
+       */
+      catalogRoute() {
+        try {
+          const remote = this.ctx.remote
+          if (remote !== undefined && remote !== null) {
+            const models = remote.models
+            if (models !== undefined && models !== null && typeof models.catalog === 'function') {
+              return () => models.catalog()
+            }
+            const session = remote.session
+            if (session !== undefined && session !== null && typeof session.modelCatalog === 'function') {
+              return () => session.modelCatalog()
+            }
+          }
+        } catch { /* an unknown remote namespace must not take the seat down */ }
+        return undefined
+      }
       load() {
         const snapshot = this.store.getSnapshot()
         if (snapshot.status === 'ready' && snapshot.value !== null) return Promise.resolve(snapshot.value)
         if (this.inflight !== undefined) return this.inflight
         const generation = this.generation
         this.store.update((draft) => { draft.status = 'loading'; draft.error = null })
-        const operation = this.ctx.remote.session.modelCatalog().then((response) => {
+        const route = this.catalogRoute()
+        // Never throw synchronously: the resolver mounts from a constructor.
+        const operation = (route === undefined
+          ? Promise.reject(new Error('this DSH release exposes no model catalog route (remote.models.catalog)'))
+          : Promise.resolve().then(route)
+        ).then((response) => {
           if (!response.ok) throw new Error(response.error.code + ': ' + response.error.message)
           if (generation === this.generation) {
             for (const group of response.value.groups) {
@@ -1073,7 +1100,6 @@ function factoryBody(require) {
           } catch (error) {
             console.error('[model-selector] /model registration failed', error)
             showFailureBadge('MS-CMD', error)
-            throw error
           }
         })
 
@@ -1125,7 +1151,6 @@ function factoryBody(require) {
           } catch (error) {
             console.error('[model-selector] /provider registration failed', error)
             showFailureBadge('MS-CMD', error)
-            throw error
           }
         })
 
@@ -1175,7 +1200,6 @@ function factoryBody(require) {
           } catch (error) {
             console.error('[model-selector] seat registration failed', error)
             showFailureBadge('MS-SEAT', error)
-            throw error
           }
         })
     }
